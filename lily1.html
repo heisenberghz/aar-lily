@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lily bouquet</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+canvas{display:block;width:100%;height:100%}
+#h{position:fixed;bottom:10px;width:100%;text-align:center;font:12px monospace;color:#5b6b7c;letter-spacing:.08em;pointer-events:none;opacity:0;transition:opacity 2s}
+</style></head><body><canvas id="c"></canvas><div id="h">click anywhere to grow it again</div>
+<script>
+const cv=document.getElementById('c'),cx=cv.getContext('2d'),hint=document.getElementById('h');
+let W,H,fs,cw,ch,cols,rows,sc,ox,oy,Z,CH,CO,ST=[],parts=[],t0=performance.now(),last=t0,BD=0,ZO=0;
+const RAMP=" .:-=+*#%@",CHS=Array.from({length:128},(_,i)=>String.fromCharCode(i)),cc=[];
+const cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,lp=(a,b,t)=>a+(b-a)*t,es=x=>{x=cl(x);return x*x*(3-2*x)},eo=x=>1-Math.pow(1-cl(x),3);
+function ck(r,g,b){r=cl(r,0,255)|0;g=cl(g,0,255)|0;b=cl(b,0,255)|0;const k=(r>>3)<<10|(g>>3)<<5|(b>>3);return cc[k]||(cc[k]=`rgb(${r&248},${g&248},${b&248})`),k}
+function rs(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);
+ fs=Math.max(6,Math.min(11,Math.floor(Math.min(W/120,H/70))));cx.font=fs+'px "Courier New",Menlo,Consolas,monospace';cx.textBaseline='top';
+ cw=cx.measureText('M').width*.85;ch=fs*.82;cols=Math.ceil(W/cw);rows=Math.ceil(H/ch);
+ Z=new Float32Array(cols*rows);CH=new Uint8Array(cols*rows);CO=new Int32Array(cols*rows);
+ sc=Math.min(H*.9/2.25,W*.9/2.5);ox=W/2;oy=H*.93;
+ ST=Array.from({length:Math.floor(cols*rows/150)},()=>({i:(Math.random()*cols*rows)|0,p:Math.random()*6}))}
+addEventListener('resize',rs);rs();
+addEventListener('pointerdown',()=>{t0=performance.now();parts=[]});
+function sp(x,y,z,c,k){const a=Math.floor((ox+x*sc)/cw),r=Math.floor((oy-y*sc)/ch);if(a<0||r<0||a>=cols||r>=rows)return;const i=r*cols+a;if(z>Z[i]){Z[i]=z;CH[i]=c;CO[i]=k}}
+function dc(tx,ty){let a=Math.atan2(ty,tx);if(a<0)a+=Math.PI;return a<.39||a>2.75?45:a<1.18?92:a<1.96?124:47}
+const LL=Math.hypot(.35,.65,.68),LX=-.35/LL,LY=.65/LL,LZ=.68/LL,shade=(x,y,z)=>Math.max(0,x*LX+y*LY+z*LZ);
+function mk(hx,hy,al,ga){const ca=Math.cos(al),sa=Math.sin(al),cg=Math.cos(ga),sg=Math.sin(ga);
+ const v=(x,y,z)=>{const y1=y*ca-z*sa,z1=y*sa+z*ca;return[x*cg-y1*sg,x*sg+y1*cg,z1]};
+ return{v,p(x,y,z){const q=v(x,y,z);return[q[0]+hx,q[1]+hy,q[2]+.1+ZO]}}}
+// petals + leaves share this ribbon builder
+function rib(T,th,e0,cu,L,Wm,cup,wf,cf,rp,k0){
+ if(L<.01)return;
+ const ns=Math.ceil(L*sc/(cw*.75))+2,nv=Math.ceil(Wm*2*sc/(cw*.75))+3,ct=Math.cos(th),st=Math.sin(th);let px=0,py=0,pz=0;
+ for(let i=0;i<=ns;i++){const s=i/ns,e=e0-cu*Math.pow(s,1.6),ce=Math.cos(e),se=Math.sin(e),dx=ce*ct,dy=se,dz=ce*st;
+  px+=dx*L/ns;py+=dy*L/ns;pz+=dz*L/ns;
+  const w=Wm*wf(s),ux=-ct*se,uy=ce,uz=-st*se,wt=T.v(dx,dy,dz),rr=rp*Math.sin(s*15+k0);
+  for(let j=0;j<=nv;j++){const v=-1+2*j/nv,q=cup*v*v*w+rr*Math.abs(v)*(s>.3?1:0);
+   const x=px-st*v*w+ux*q,y=py+uy*q,z=pz+ct*v*w+uz*q;
+   const nx=ux+st*2*cup*v,ny=uy,nz=uz-ct*2*cup*v,nl=Math.hypot(nx,ny,nz),n=T.v(nx/nl,ny/nl,nz/nl),f=n[2]<0?-1:1;
+   const b=cl((.3+.7*shade(n[0]*f,n[1]*f,n[2]*f)+.1*Math.abs(n[2]))*(f<0?.78:1),.3,1.05),p=T.p(x,y,z);
+   const a=Math.abs(v),c=wf===wp&&sps(s,v)?111:(a>.88||a<.05||Math.abs(((v*4+.5)%1+1)%1-.5)<.1)?dc(wt[0],-wt[1]):(b>.7?42:58);
+   sp(p[0],p[1],p[2],c,cf(s,v,b))}}}
+// stamens (an=1 anther tip, an=2 green stigma, 0 plain)
+function thin(T,th,e0,cu,L,an){
+ const ns=Math.ceil(L*sc/(cw*.6))+2,ct=Math.cos(th),st=Math.sin(th);let px=0,py=0,pz=0;
+ for(let i=0;i<=ns;i++){const s=i/ns,e=e0-cu*s*s,ce=Math.cos(e),se=Math.sin(e),d=[ce*ct,se,ce*st];
+  px+=d[0]*L/ns;py+=d[1]*L/ns;pz+=d[2]*L/ns;const p=T.p(px,py,pz),t=T.v(d[0],d[1],d[2]);
+  if(an==1&&s>.74){for(let j=-2;j<=2;j++)sp(p[0]-t[1]*j*.008,p[1]+t[0]*j*.008,p[2]+.15,56,ck(215-Math.abs(j)*12,115,35))}
+  else if(an==2&&s>.9)sp(p[0],p[1],p[2]+.15,42,ck(170,210,90));
+  else sp(p[0],p[1],p[2]+.1,dc(t[0],-t[1]),an==2?ck(150,190,80):ck(165,180,60))}}
+const wp=s=>Math.pow(s,.55)*Math.pow(1-s,.8)/.401,wl=s=>Math.pow(Math.sin(Math.PI*Math.pow(s,.7)),.9);
+const sps=(s,v)=>Math.sin(s*61)*Math.sin(v*29)>.7&&s>.1&&s<.72;
+let WL=0;
+const pc=(s,v,b)=>{const t=cl((b-.3)/.75),a=Math.abs(v);
+ let r=lp(55,235,t),g=lp(4,40,t),u=lp(22,90,t);
+ const m=Math.max(0,1-a/(.16*(1-s*.6)))*(s>.08&&s<.72?1:0);
+ r=lp(r,200*(.4+.6*t),m);g=lp(g,200*(.4+.6*t),m);u=lp(u,40,m);
+ if(sps(s,v)){r*=.45;g*=.3;u*=.5}
+ const th=1-es(s/.16);r=lp(r,100,th*.6);g=lp(g,150,th*.7);u=lp(u,40,th*.6);
+ const e=Math.max(es((a-.88)/.12),es((s-.9)/.1))*.7*t;r=lp(r,255,e);g=lp(g,150,e);u=lp(u,185,e);
+ r=lp(r,190*(.4+.6*t),WL);g=lp(g,165*(.4+.6*t),WL);u=lp(u,55,WL);
+ r=lp(r,100*(.5+t),BD*.7);g=lp(g,125*(.5+t),BD*.8);u=lp(u,30,BD*.6);return ck(r,g,u)};
+const lc=(s,v,b)=>ck(8+22*b*(1+s*.3),30+60*b,14+26*b);
+const PL=[{X:.5,Y:1.1,al:.5,ga:-.6,sz:1.1,d:0,z:.4},{X:-.6,Y:1.4,al:.6,ga:.55,sz:.85,d:.8,z:.1},{X:-.55,Y:.55,al:-.1,ga:1,sz:.85,d:1.6,z:.2},
+ {X:.12,Y:1.85,al:.55,ga:.15,sz:.85,d:.4,z:.25},{X:.62,Y:.35,al:.2,ga:-2.5,sz:.75,d:2.4,z:-.1,k:2}];
+function plant(T,q,id){const T0=T-q.d;if(T0<0)return;ZO=q.z;
+ const g=eo(T0/3.2),bs=es((T0-1.6)/2.2),mb=q.k==2?.6:1,b=q.k==1?0:eo((T0-3.8)/4.6)*mb,stam=q.k?0:es((T0-6)/2.6),
+ sw=Math.sin(T*.7+id)*.03*es(T0/3),X=q.X,SY=q.Y,op=q.k==1?1:es(b/mb);
+ const sx=s=>{s=Math.max(0,s);return X*Math.pow(s,1.7)+sw*s*s};
+ const sn=Math.ceil(SY*g*sc/(ch*.75))+1;
+ for(let i=0;i<=sn;i++){const s=g*i/sn,x=sx(s),y=SY*s;let tx=sx(s+.01)-sx(s-.01),ty=SY*.02;const tl=Math.hypot(tx,ty);tx/=tl;ty/=tl;
+  const hw=lp(.022,.013,s),nv=Math.ceil(hw*2*sc/(cw*.75))+2;
+  for(let j=0;j<=nv;j++){const v=-1+2*j/nv,b2=.3+.7*shade(v,0,Math.sqrt(1-v*v));
+   sp(x-ty*v*hw,y+tx*v*hw,ZO-.05,v<-.5?40:v>.5?41:124,ck(10+24*b2,38+60*b2,18+28*b2))}}
+ [[.22,.3,.5,.5],[.38,Math.PI-.3,.45,.55],[.54,.4,.55,.5],[.7,Math.PI-.4,.6,.42]].forEach((l,n)=>{const f=l[0],lg=es((T0-.9-f*3)/2.4);if(lg<.02)return;
+  rib(mk(sx(f),SY*f,0,0),l[1]+id*.3,lp(1.45,l[2],lg)+.05*Math.sin(T*1.1+n*2+id),lp(.1,1,lg),l[3]*lg*q.sz,.05*lg+.004,.3,wl,lc,0,0)});
+ const hx=sx(g),hy=SY*g;WL=q.k==2?1:0;
+ if(bs>.02){const sz=bs*q.sz,T1=mk(hx,hy,lp(.05,q.al,op)+.03*Math.sin(T*.9+id),lp(0,q.ga,op)+.04*Math.sin(T*.6+id));
+  for(let k=0;k<6;k++){const out=k%2==0,bb=out?cl(b*1.25):cl((b-.15)*1.18);BD=1-bb;
+   rib(T1,k*Math.PI/3+.25+id*.4,lp(1.5,.74,eo(bb)),lp(-.12,out?1.25:1.1,bb),.62*sz*(.78+.22*bb)*(out?1:.93),(out?.115:.145)*sz,lp(1.1,.55,bb),wp,pc,.012*sz,k)}
+  if(stam>.01){for(let k=0;k<6;k++)thin(T1,k*Math.PI/3+.52,lp(1.3,.7,stam),lp(.2,1.1,stam),.72*sz*stam,1);thin(T1,.2,1.3,.45,.8*sz*stam,2)}}
+ WL=0}
+function fr(now){
+ const T=(now-t0)/1000;Z.fill(-1e9);CH.fill(0);
+ PL.forEach((q,i)=>plant(T,q,i));ZO=-.2;
+ const lg=es((T-.4)/2.6);
+ [[Math.PI-.1,.8,.5],[.1,.8,.5],[Math.PI-.55,.6,.9],[.55,.6,.9]].forEach((q,n)=>rib(mk(0,.06,0,0),q[0],lp(1.4,q[2],lg)+.04*Math.sin(T+n),lp(.1,1.1,lg),q[1]*lg,.05*lg+.004,.3,wl,lc,0,0));
+ cx.fillStyle='#000';cx.fillRect(0,0,W,H);let lk=-1;
+ for(let i=0;i<Z.length;i++){const c=CH[i];if(!c)continue;const k=CO[i];if(k!==lk){cx.fillStyle=cc[k];lk=k}cx.fillText(CHS[c],(i%cols)*cw,((i/cols)|0)*ch)}
+ hint.style.opacity=T>11?1:0;requestAnimationFrame(fr)}
+requestAnimationFrame(fr);
+</script></body></html>
